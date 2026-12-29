@@ -36,6 +36,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .big:active{transform:translateY(4px);box-shadow:0 2px 0 #861b18;filter:none}
 .dots{display:flex;gap:12px;min-height:26px;margin-top:14px;align-items:center;justify-content:center}
 .dots i{width:18px;height:18px;border-radius:50%;border:2px solid #fff}.dots i.on{background:#fff}.dots i.hit{background:#7fdc95;border-color:#7fdc95}.dots i.miss{border-color:#ff8f88}.dots i.off{border-color:#46545c}.dots i.now{outline:2px solid #ffd75e;outline-offset:3px}
+.big.wait{background:#5f7482;box-shadow:0 6px 0 #435663;color:#fff}#gCount{font-size:58px;line-height:1.1;font-weight:800;min-height:64px}.labels{display:flex;justify-content:center;margin-top:4px;font-size:15px;color:#b8c6ce}.labels span{width:30px}#game .oled{min-height:262px}.go{color:#7fdc95}
 input[type=range]{width:100%;height:44px;margin:8px 0 0;accent-color:#ffd75e}
 input[type=text]{font:inherit;width:100%;min-height:48px;border-radius:12px;border:0;padding:8px 14px;background:#fff;color:var(--ink)}
 .needle{position:relative;width:100%;height:34px;margin-top:12px;border-bottom:2px solid #6b7a83}
@@ -100,7 +101,7 @@ nav button[aria-current=page]{background:var(--shell)}nav button[aria-current=pa
 
 <section id="game">
 <h1>Games</h1>
-<div class="oled" aria-live="polite"><div class="mid" id="gBig"></div><div class="dots" id="gDots"></div><small id="gMsg"></small><small id="gScore"></small></div>
+<div class="oled"><div class="mid" id="gBig" aria-live="polite"></div><div id="gCount" aria-hidden="true" hidden></div><div class="dots" id="gDots" aria-hidden="true"></div><div class="labels" id="gLabels" aria-hidden="true" hidden><span>1</span><span>&amp;</span><span>2</span><span>&amp;</span><span>3</span><span>&amp;</span><span>4</span><span>&amp;</span></div><small id="gMsg"></small><small id="gScore"></small></div>
 <div class="note" data-mic hidden></div>
 <button class="big" data-big>Start</button>
 <div class="row" id="hilo" hidden><button data-a="lower">Lower</button><button data-a="same">Same</button><button data-a="higher">Higher</button></div>
@@ -315,8 +316,8 @@ async function takesView(){
 // ---------- games (patterns, tempos and scoring copied from the Bandmate)
 const LEVELS=[[[0,1,2,3],[0,2],[0,1,2],[0,2,3],[0,1,3]],[[0,1,2],[0,1,3],[1,2,3],[0,3],[0,2,3],[0,1]],[[0,1,1.5,2,3],[0,.5,1,2],[0,1,2,2.5,3],[0,2,2.5,3],[0,.5,1,1.5,2]],[[0,.5,1,2,3,3.5],[0,1,1.5,2.5,3],[0,1.5,2,3],[0,.5,2,2.5,3],[0,1,2.5,3]],[[0,1.5,3],[0,.5,1.5,2,3],[.5,1,2,3.5],[0,1.5,2.5,3.5],[0,1,1.5,2.5,3.5]]];
 const TEMPOS=[80,84,88,92,96,100,104],SCALE=[41,43,45,46,48,50,51,53,55,57,58,60,62];
-const GAMES={copycat:['Copy Cat','Hear a rhythm, then tap it back on the red button.'],steady:['Steady Beat','Tap with four clicks, then keep the beat when they stop.'],echo:['Echo Note','It plays a note. You play it back on your horn.'],hilo:['Higher or Lower','Is the second note higher, lower or the same?'],timing:['Set tap timing','Do this once so the rhythm games score you fairly.']};
-const G={id:0,state:'menu',game:'copycat',level:1,lives:3,score:0,streak:0,taps:[],pattern:[],bar:0,bpm:90,res:null,notes:[],got:[]};
+const GAMES={copycat:['Copy Cat','Listen to a rhythm, count four, then tap it back.'],steady:['Steady Beat','Tap with four clicks, then keep tapping when they stop.'],echo:['Echo Note','It plays a note. You play it back on your horn.'],hilo:['Higher or Lower','Is the second note higher, lower or the same?'],timing:['Set tap timing','Do this once so the rhythm games score you fairly.']};
+const G={id:0,state:'menu',game:'copycat',level:1,lives:3,score:0,streak:0,taps:[],pattern:[],t0:0,bar:0,bpm:90,res:null,notes:[],got:[]};
 const tapping=()=>['listen','yourturn','steady_count','steady_tap','timing'].includes(G.state);
 function scoreTaps(want,taps,bar,bpm){
   const spb=60000/bpm,used=new Set();taps=[...taps].sort((a,b)=>a-b);
@@ -340,9 +341,9 @@ async function gameStart(){
 function copycat(){
   G.id++;hush();G.bpm=TEMPOS[Math.min(G.level,7)-1];G.pattern=pick(LEVELS[Math.min(G.level,5)-1]);
   const spb=60/G.bpm,t=ctx.currentTime+.15;
-  for(let k=0;k<4;k++){(k?tick:tock)(t+k*spb);soft(t+(8+k)*spb)}
+  for(let k=0;k<4;k++){(k?tick:tock)(t+k*spb);(k?tick:tock)(t+(8+k)*spb);soft(t+(12+k)*spb)}
   G.pattern.forEach(b=>wood(t+(4+b)*spb));
-  G.taps=[];G.res=null;G.bar=heardMs(t+8*spb);gset('listen');
+  G.taps=[];G.res=null;G.t0=heardMs(t);G.bar=G.t0+12000*spb;gset('listen');
   at(G.bar-300,()=>{G.taps=G.taps.filter(x=>x>G.bar-300);gset('yourturn')});
   const end=G.bar+4000*spb;
   at(end+400,()=>{G.res=scoreTaps(G.pattern,G.taps.filter(x=>x>=G.bar-300&&x<=end+300),G.bar,G.bpm);endRound(G.res.passed,G.res.points,copycat)})}
@@ -352,7 +353,7 @@ function endRound(ok,pts,next){
   later(2700,()=>{if(G.lives>0)return next();if(G.score>(S.best[G.game]||0)){S.best[G.game]=G.score;G.newBest=true;save()}if(G.game==='echo')micOff();gset('over')})}
 function steady(){
   hush();G.bpm=S.bpm;const spb=60/G.bpm,t=ctx.currentTime+.15;for(let k=0;k<4;k++)(k?tick:tock)(t+k*spb);tock(t+12*spb);
-  G.taps=[];G.bar=heardMs(t+4*spb);gset('steady_count');
+  G.taps=[];G.t0=heardMs(t);G.bar=G.t0+4000*spb;gset('steady_count');
   at(G.bar-500*spb,()=>gset('steady_tap'));
   at(G.bar+8000*spb+300,()=>{const r=G.res=scoreSteady(G.taps,G.bar,G.bpm);if(r.count===8&&(S.best.steady==null||r.avg<S.best.steady)){S.best.steady=r.avg;G.newBest=true;save()}gset('over')})}
 function timing(){
@@ -385,19 +386,20 @@ function gameBig(){if(G.state==='menu'||G.state==='over')gameStart();else if(G.s
 const bestText=k=>k==='timing'?(S.offset==null?'Not set yet':'Set'):S.best[k]==null?'':k==='steady'?`Best: ${S.best[k]} thousandths of a second off`:`Best: ${S.best[k]}`;
 $('gMenu').append(...Object.entries(GAMES).map(([k,[n,d]])=>{const b=el('button',{className:'pick'},n,el('span',{textContent:d}),el('span'));b.dataset.g=k;b.onclick=()=>{G.game=k;G.state='menu';gameView();scrollTo({top:0})};return b}));
 function gameView(){
-  const s=G.state,[name,desc]=GAMES[G.game],r=G.res,idle=s==='menu'||s==='over';let big='',msg='',dots=[],btn='Start';
+  const s=G.state,[name,desc]=GAMES[G.game],r=G.res,idle=s==='menu'||s==='over';let big='',msg='',dots=[],btn='Start',count='',wait=false;
+  const now=performance.now(),beat=Math.max(0,Math.floor((now-G.t0)*G.bpm/60000)),part=s==='yourturn'?3:Math.min(2,beat>>2);
   const setText=(i,t)=>{if($(i).textContent!==t)$(i).textContent=t};
   if(s==='menu'){big=name;msg=desc}
   else if(s==='wait')big='Starting the microphone';
-  else if(s==='listen'){big='Listen';msg='Four clicks, then the rhythm';btn='Wait for it'}
-  else if(s==='yourturn'){big='Your turn!';btn='Tap'}
-  else if(s==='steady_count'){big='Tap along';btn='Tap'}
-  else if(s==='steady_tap'){big='Keep going!';msg='8 more beats, no clicks';btn='Tap'}
-  else if(s==='timing'){big='Tap with every click';msg='12 clicks. Listen, and tap right on them.';btn='Tap'}
-  else if(s==='echo_listen'||s==='hilo_listen'){big='Listen';btn='Listen'}
-  else if(s==='echo_play'){big='Play it back';msg=P.reading&&performance.now()-P.reading.t<400?`I hear ${noteName(P.reading.m)}`:'Listening for your horn';btn='Play your horn';dots=G.notes.map((_,k)=>k<G.got.length?'hit':'')}
-  else if(s==='hilo_answer'){big='Was the second note…';btn='Hear it again'}
-  else if(s==='result'){big=r.passed?pick2('Nice!','You got it!'):'Not quite';btn='Next one coming';
+  else if(s==='listen'){wait=true;count=beat%4+1;[big,msg,btn]=[['Get ready to listen','The rhythm starts after 4','Don\u2019t tap yet'],['Listen','Don\u2019t tap yet','Don\u2019t tap yet'],['Get ready to tap','Your turn starts after 4','Almost']][part]}
+  else if(s==='yourturn'){big='Tap it now!';msg='Tap the filled dots';btn='TAP';count=clamp(beat-11,1,4)}
+  else if(s==='steady_count'){big='Tap with the clicks';msg='Start now, and keep going when they stop';btn='TAP';count=clamp(beat+1,1,4)}
+  else if(s==='steady_tap'){big='Keep tapping!';msg='8 beats with no clicks';btn='TAP';const n=G.taps.filter(x=>x>G.bar-30000/G.bpm).length;dots=Array.from({length:8},(_,i)=>i<n?'hit':'')}
+  else if(s==='timing'){big='Tap with every click';msg='Tap right on them, all 12';btn='TAP';count=G.taps.length||''}
+  else if(s==='echo_listen'||s==='hilo_listen'){big='Listen';msg='Two notes';if(s==='echo_listen')msg='Your turn comes next';btn='Listen';wait=true}
+  else if(s==='echo_play'){big='Play it back';msg=P.reading&&performance.now()-P.reading.t<400?`I hear ${noteName(P.reading.m)}`:'Listening for your horn';btn='Play your horn';wait=true;dots=G.notes.map((_,k)=>k<G.got.length?'hit':'')}
+  else if(s==='hilo_answer'){big='Was the second note higher or lower?';msg='Choose below';btn='Hear it again';wait=true}
+  else if(s==='result'){big=r.passed?pick2('Nice!','You got it!'):'Not quite';btn='Next one coming';wait=true;
     if(G.game==='echo'){msg='It was '+G.notes.map(noteName).join(', ');dots=G.notes.map((_,k)=>k<G.got.length?'hit':'miss')}
     if(G.game==='hilo')msg=`${noteName(G.notes[0])} then ${noteName(G.notes[1])}: ${G.answer}`;
     if(G.game==='copycat')msg=r.extra?`${r.extra} extra tap${r.extra>1?'s':''}`:''}
@@ -406,8 +408,9 @@ function gameView(){
     else if(G.game==='timing'){big=r.ok?'All set!':'Let’s try that again';msg=r.ok?'The rhythm games now match this device. Do it again if you switch to Bluetooth headphones.':'Tap once on every click, as evenly as you can.';btn=r.ok?'Do it again':'Try again'}
     else{big=`Score: ${G.score}`;msg=`You reached level ${G.level}.`}
     if(G.newBest)msg+=' New best!'}
-  if(G.game==='copycat'&&['listen','yourturn','result'].includes(s)){let h=0;dots=Array.from({length:8},(_,i)=>{const k=G.pattern.indexOf(i/2);return k<0?'off':s==='result'?(r.hits[k]?'hit':'miss'):'on'})}
-  setText('gBig',big);setText('gMsg',msg);
+  if(G.game==='copycat'&&['listen','yourturn','result'].includes(s)){const live=s==='yourturn'?scoreTaps(G.pattern,G.taps,G.bar,G.bpm).hits:null,on=s==='yourturn'||(s==='listen'&&part===1)?Math.floor((now-(s==='yourturn'?G.bar:G.t0+240000/G.bpm))*G.bpm/30000):-1;
+    dots=Array.from({length:8},(_,i)=>{const k=G.pattern.indexOf(i/2);return(k<0?'off':s==='result'?(r.hits[k]?'hit':'miss'):live&&live[k]?'hit':'on')+(i===on?' now':'')})}
+  setText('gBig',big);setText('gMsg',msg);setText('gCount',String(count));$('gCount').hidden=count==='';$('gBig').classList.toggle('go',tapping()&&s!=='listen');$('gLabels').hidden=G.game!=='copycat'||!dots.length;$('game').querySelector('[data-big]').classList.toggle('wait',wait);
   const dk=dots.join();if($('gDots').dataset.k!==dk){$('gDots').dataset.k=dk;$('gDots').replaceChildren(...dots.map(c=>el('i',{className:c})))}
   setText('gScore',!idle&&['copycat','echo','hilo'].includes(G.game)&&s!=='wait'?`Level ${G.level}   Score ${G.score}   ${'♥'.repeat(G.lives)}${'♡'.repeat(3-G.lives)}`:'');
   bigText('game',btn);$('hilo').hidden=s!=='hilo_answer';$('quitRow').hidden=idle;$('gMenu').hidden=!idle;
@@ -443,10 +446,11 @@ $$('[data-big]').forEach(b=>{let used=false;
     if(mode==='tune'){if(!mic)micOn();drone?droneOff():droneOn()}
     if(mode==='rec'){if(R.state==='idle')recStart();else if(R.state!=='saving')recStop()}
     if(mode==='game'){if(tapping()){if(e.detail===0)G.taps.push(e.timeStamp)}else gameBig()}}});
+document.addEventListener('touchstart',()=>{},{passive:true});   // lets buttons show a press on iPhone
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='rec')recStop();if(mode==='game')gameStop();if(mode==='tune'){droneOff();micOff()}}else if(mode==='tune'&&ctx){audio();micOn()}});
 (function frame(){requestAnimationFrame(frame);
   if(M.on){const n=ctx.currentTime-(ctx.outputLatency||0);let c=null;while(M.q.length&&M.q[0][1]<=n)c=M.q.shift();if(c){M.show=c[0];metroView()}}
-  if(mode==='tune')tuneView();if(mode==='rec')recView()})();
+  if(mode==='game'&&tapping())gameView();if(mode==='tune')tuneView();if(mode==='rec')recView()})();
 go(['metro','rec','game','log'].includes(S.mode)?S.mode:'metro');
 </script>
 </body>
