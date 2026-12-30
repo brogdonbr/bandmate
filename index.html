@@ -19,12 +19,12 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--shell);color:#fff;font:17px/1.5 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 main{max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(124px + env(safe-area-inset-bottom))}
 section{display:none}section.on{display:block}
-h1{font-size:24px;line-height:1.2;margin:0 0 10px}h2{font-size:20px;line-height:1.25;margin:30px 0 6px}
+h1{font-size:21px;line-height:1.2;margin:0 0 10px}h2{font-size:20px;line-height:1.25;margin:30px 0 6px}
 p{margin:0 0 12px}.soft{color:var(--soft);font-size:15px}
 [hidden]{display:none!important}
 button{font:inherit;font-weight:700;touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer;color:var(--ink);background:var(--key);border:0;border-radius:12px;min-height:48px;padding:8px 14px}
 button:active{filter:brightness(.88)}
-button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ffd75e;outline-offset:3px}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ffd75e;outline-offset:3px}
 .oled{background:#05080a;border-radius:14px;padding:16px;min-height:216px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-variant-numeric:tabular-nums}
 #gScore{white-space:pre}.oled small{font-size:15px;color:#b8c6ce;min-height:23px}
 .huge{font-size:88px;line-height:1;font-weight:800}
@@ -36,6 +36,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .big:active{transform:translateY(4px);box-shadow:0 2px 0 #861b18;filter:none}
 .dots{display:flex;gap:12px;min-height:26px;margin-top:14px;align-items:center;justify-content:center}
 .dots i{width:18px;height:18px;border-radius:50%;border:2px solid #fff}.dots i.on{background:#fff}.dots i.hit{background:#7fdc95;border-color:#7fdc95}.dots i.miss{border-color:#ff8f88}.dots i.off{border-color:#46545c}.dots i.now{outline:2px solid #ffd75e;outline-offset:3px}
+.top{display:flex;align-items:center;justify-content:flex-end;height:0}.top select{position:relative;top:15px;font:inherit;font-size:16px;font-weight:700;width:54%;min-height:44px;border:0;border-radius:12px;padding:6px 10px;background:var(--deep);color:#fff}h1{min-height:34px}section>h1{margin-bottom:14px}
 .big.wait{background:#5f7482;box-shadow:0 6px 0 #435663;color:#fff}#gCount{font-size:58px;line-height:1.1;font-weight:800;min-height:64px}.labels{display:flex;justify-content:center;margin-top:4px;font-size:15px;color:#b8c6ce}.labels span{width:30px}#game .oled{min-height:262px}.go{color:#7fdc95}
 input[type=range]{width:100%;height:44px;margin:8px 0 0;accent-color:#ffd75e}
 input[type=text]{font:inherit;width:100%;min-height:48px;border-radius:12px;border:0;padding:8px 14px;background:#fff;color:var(--ink)}
@@ -63,6 +64,7 @@ nav button[aria-current=page]{background:var(--shell)}nav button[aria-current=pa
 </head>
 <body>
 <main>
+<div class="top"><select id="inst" aria-label="My instrument"></select></div>
 
 <section id="metro">
 <h1>Metronome</h1>
@@ -86,8 +88,7 @@ nav button[aria-current=page]{background:var(--shell)}nav button[aria-current=pa
 <button class="big" data-big>Play drone</button>
 <div class="row"><button id="refDown" aria-label="Drone note down">Lower</button><button id="refUp" aria-label="Drone note up">Higher</button></div>
 <p class="soft" style="margin-top:12px">The drone is one long note. Play along until the two sounds stop wobbling against each other. Use headphones, or the tuner will hear the drone too.</p>
-<p class="lbl" id="lc">Name notes the way my music does</p>
-<div class="row" role="group" aria-labelledby="lc"><button data-clef="0">Bass clef</button><button data-clef="1">Treble clef B♭</button></div>
+<p class="soft" id="instNote"></p>
 </section>
 
 <section id="rec">
@@ -95,7 +96,8 @@ nav button[aria-current=page]{background:var(--shell)}nav button[aria-current=pa
 <div class="oled"><div class="huge" id="recBig">0:00</div><small id="recMsg">Four clicks, then play</small><div class="bar" aria-hidden="true"><i id="level"></i></div></div>
 <div class="note" data-mic hidden></div>
 <button class="big" data-big>Record</button>
-<p class="soft" style="margin-top:14px">The clicks use your metronome speed. Recordings stay on this device. Tap Send to save one or turn it in.</p>
+<div class="row" id="shareRow" hidden><button id="shareLast" style="background:#ffd75e"></button></div>
+<p class="soft" style="margin-top:14px">The clicks use your metronome speed. Recordings stay on this device. You choose who gets one: text it, email it, or save it to turn in for class.</p>
 <ul class="list" id="takes"></ul>
 </section>
 
@@ -110,16 +112,17 @@ nav button[aria-current=page]{background:var(--shell)}nav button[aria-current=pa
 </section>
 
 <section id="log">
-<h1>My practice</h1>
+<h1>Practice</h1>
 <div class="oled"><div class="stats"><div><b id="sToday"></b><span>minutes today</span></div><div><b id="sWeek"></b><span>minutes in 7 days</span></div><div><b id="sStreak"></b><span>days in a row</span></div><div><b id="sLong"></b><span>longest note, seconds</span></div></div></div>
 <div class="week" id="week"></div>
 <p class="soft" style="margin-top:12px">Five minutes counts as a day. It counts while the metronome or drone is on, while you record or play a game, and while the tuner hears you.</p>
+<div class="note" id="syncBox"><p id="syncMsg"></p><div class="row"><button id="syncBtn"></button><button id="syncOff" hidden>Disconnect</button></div></div>
 <h2>What is Bandmate?</h2>
-<p>Bandmate is a homemade practice box for baritone. It's a small computer with a screen, two knobs and a big red button, and it's still being built. This is the phone version, with the same tools and games.</p>
-<details><summary>How does the tuner work?</summary><p>A note is air shaking at a steady speed. The tuner measures how long each shake takes, then finds the closest note. It hears from about A1 up to A5. A cent is one hundredth of the way to the next piano key, and anything within 5 cents shows as in tune.</p></details>
+<p>Bandmate is a homemade practice box for baritone. It's a small computer with a screen, two knobs and a big red button, and it's still being built. This is the phone version, with the same tools and games. It works for other band and string instruments too: pick yours at the top.</p>
+<details><summary>How does the tuner work?</summary><p>A note is air shaking at a steady speed. The tuner measures how long each shake takes, then finds the closest note. <span id="range"></span> A cent is one hundredth of the way to the next piano key, and anything within 5 cents shows as in tune.</p></details>
 <details><summary>How do the rhythm games score?</summary><p>In Copy Cat, a tap within 60 thousandths of a second is perfect, and within 130 still counts. Steady Beat plays four clicks, goes silent, and measures how far you drift over the next eight beats.</p></details>
-<details><summary>How does Echo Note check pitch?</summary><p>It plays a note from the B♭ scale and listens for you to match it for about half a second. Landing within 15 cents earns extra points. The right note in a different octave counts too.</p></details>
-<details><summary>Where do recordings go?</summary><p>Nowhere. Recordings, scores and practice minutes are stored on this device only. There's no account, and nothing is uploaded.</p></details>
+<details><summary>How does Echo Note check pitch?</summary><p>It plays a note that suits your instrument and listens for you to match it for about half a second. Landing within 15 cents earns extra points. The right note in a different octave counts too.</p></details>
+<details><summary>Where do recordings go?</summary><p>Nowhere. Recordings and scores are stored on this device only, and there's no account. Practice minutes stay here too, unless you connect this device to a practice log. Then your daily minutes and longest note are sent to that log.</p></details>
 </section>
 
 </main>
@@ -139,7 +142,8 @@ const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
 
 // ---------- saved settings
-const S=Object.assign({bpm:100,beats:4,treble:false,ref:46,songs:[],best:{},offset:null,days:{},mode:'metro'},(()=>{try{return JSON.parse(localStorage.getItem('bandmate'))||{}}catch(e){return {}}})());
+const S=Object.assign({bpm:100,beats:4,inst:null,ref:null,songs:[],best:{},offset:null,days:{},others:{},sync:null,device:'',mode:'metro'},(()=>{try{return JSON.parse(localStorage.getItem('bandmate'))||{}}catch(e){return {}}})());
+if(!S.inst)S.inst=S.treble?'baritone-tc':'baritone';
 const save=()=>{try{localStorage.setItem('bandmate',JSON.stringify(S))}catch(e){}};
 
 // ---------- http at home: move to the https address if this device trusts it (the mic needs https)
@@ -167,9 +171,24 @@ const heardMs=t=>rawMs(t)+(S.offset??(ctx.outputLatency||ctx.baseLatency||0)*100
 
 // ---------- notes
 const NAMES=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
-const noteName=m=>{const s=m+(S.treble?14:0);return NAMES[((s%12)+12)%12]+(Math.floor(s/12)-1)};
-function yin(x,sr){                                    // same method as the Bandmate: YIN, 50–900 Hz
-  const N=x.length,tmin=Math.floor(sr/900),tmax=Math.min(Math.floor(sr/50),N>>1),w=N-tmax,c=new Float64Array(tmax+1);
+// name, written-minus-sounding semitones, game notes (lowest, highest, first of the five easiest), tuner range in Hz. Notes are as they SOUND (MIDI).
+const INST={
+  trumpet:['Trumpet',2,53,74,58,140,1400],horn:['French horn',7,53,70,58,50,900],trombone:['Trombone',0,41,62,46,50,900],baritone:['Baritone',0,41,62,46,50,900],'baritone-tc':['Baritone (treble)',14,41,62,46,50,900],tuba:['Tuba',0,29,50,34,34,600],
+  flute:['Flute',0,65,86,70,220,2100],oboe:['Oboe',0,65,86,70,215,1800],clarinet:['Clarinet',2,53,74,58,135,2000],'bass-clarinet':['Bass clarinet',14,41,62,46,50,900],alto:['Alto sax',9,53,74,58,125,1300],tenor:['Tenor sax',14,46,67,46,50,900],bari:['Baritone sax',21,41,62,46,50,900],bassoon:['Bassoon',0,41,62,46,50,900],
+  violin:['Violin',0,57,79,62,180,2100,'D'],viola:['Viola',0,55,74,62,122,1800,'D'],cello:['Cello',0,43,62,50,50,900,'D'],bass:['String bass',12,33,50,38,36,600,'D'],
+  other:['Voice or other',0,53,74,58,75,900]};
+const GROUPS={Brass:['trumpet','horn','trombone','baritone','baritone-tc','tuba'],Woodwind:['flute','oboe','clarinet','bass-clarinet','alto','tenor','bari','bassoon'],Strings:['violin','viola','cello','bass'],Other:['other']};
+let I,SCALE,EASY;
+function setInst(k){
+  if(!INST[k])k='baritone';const a=INST[k],keys=a[7]==='D'?[2,4,6,7,9,11,1]:[10,0,2,3,5,7,9];
+  I={name:a[0],up:a[1],lo:a[2],hi:a[3],start:a[4],fmin:a[5],fmax:a[6],skip:a[5]>=120?1:3};
+  SCALE=[];for(let m=I.lo;m<=I.hi;m++)if(keys.includes(m%12))SCALE.push(m);
+  const i=SCALE.indexOf(I.start);EASY=SCALE.slice(i,i+5);
+  if(S.inst!==k||S.ref==null)S.ref=I.start;S.inst=k}
+setInst(S.inst);
+const noteName=m=>{const s=m+I.up;return NAMES[((s%12)+12)%12]+(Math.floor(s/12)-1)};
+function yin(x,sr,fmin=50,fmax=900){                   // same method as the Bandmate: YIN
+  const N=x.length,tmin=Math.floor(sr/fmax),tmax=Math.min(Math.floor(sr/fmin),N>>1),w=N-tmax,c=new Float64Array(tmax+1);
   let mean=0;for(const v of x)mean+=v;mean/=N;for(let i=0;i<N;i++)x[i]-=mean;
   c[0]=1;let run=0;
   for(let t=1;t<=tmax;t++){let d=0;for(let j=0;j<w;j++){const e=x[j]-x[j+t];d+=e*e}run+=d;c[t]=run?d*t/run:1}
@@ -204,15 +223,15 @@ function micLevel(){if(!mic)return 0;mic.an.getFloatTimeDomainData(mic.buf);let 
 
 // ---------- listening for pitch
 const P={reading:null,hist:[],heard:-1e9,hold:null};
-function endHold(){const h=P.hold;P.hold=null;if(h){const s=(h.last-h.start)/1000;if(s>=2){const d=today();if(s>(d.long||0)){d.long=Math.round(s*10)/10;save()}}}}
+function endHold(){const h=P.hold;P.hold=null;if(h){const s=(h.last-h.start)/1000;if(s>=2){const d=today();if(s>(d.long||0)){d.long=Math.round(s*10)/10;S.dirty=true;save()}}}}
 function listen(){
   if(!mic||!ctx)return;
   mic.an.getFloatTimeDomainData(mic.buf);
-  const now=performance.now(),n=2048,x=new Float64Array(n),o=8192-n*3;let e=0;
-  for(let i=0;i<n;i++){const v=(mic.buf[o+i*3]+mic.buf[o+i*3+1]+mic.buf[o+i*3+2])/3;x[i]=v;e+=v*v}
+  const now=performance.now(),n=2048,d=I.skip,x=new Float64Array(n),o=8192-n*d;let e=0;   // low instruments: average every 3 samples; high ones: use them all
+  for(let i=0;i<n;i++){let v=0;for(let j=0;j<d;j++)v+=mic.buf[o+i*d+j];v/=d;x[i]=v;e+=v*v}
   if(P.hold&&now-P.hold.last>400)endHold();
   if(Math.sqrt(e/n)<.006){if(now-P.heard>1200){P.reading=null;P.hist=[]}return}
-  const r=yin(x,ctx.sampleRate/3);if(!r||r.conf<.6)return;
+  const r=yin(x,ctx.sampleRate/d,I.fmin,I.fmax);if(!r||r.conf<.6)return;
   P.hist=[...P.hist,r.f].slice(-3);const f=[...P.hist].sort((a,b)=>a-b)[P.hist.length>>1];
   const mf=69+12*Math.log2(f/440),m=Math.round(mf),c=(mf-m)*100;
   P.reading={mf,m,c:Math.round(c),hz:f,t:now};P.heard=now;
@@ -250,10 +269,15 @@ $('songForm').onsubmit=e=>{e.preventDefault();S.songs.push({name:$('songName').v
 let drone=null;
 function droneOn(){audio();hush();const t=ctx.currentTime+.03,o=ctx.createOscillator(),g=ctx.createGain();o.setPeriodicWave(wave);o.frequency.value=hz(S.ref);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.1);o.connect(g).connect(bus);o.start(t);drone=o;awake();tuneCtl()}
 function droneOff(){if(drone){hush();drone.stop(ctx.currentTime+.15);drone=null}tuneCtl()}
-function tuneCtl(){bigText('tune',(drone?'Stop drone: ':'Play drone: ')+noteName(S.ref));$$('[data-clef]').forEach(b=>b.setAttribute('aria-pressed',!!+b.dataset.clef===S.treble))}
-const ref=d=>{S.ref=clamp(S.ref+d,34,70);save();if(drone)drone.frequency.setValueAtTime(hz(S.ref),ctx.currentTime);tuneCtl()};
+function tuneCtl(){bigText('tune',(drone?'Stop drone: ':'Play drone: ')+noteName(S.ref))}
+const ref=d=>{S.ref=clamp(S.ref+d,I.lo-7,I.hi+8);save();if(drone)drone.frequency.setValueAtTime(hz(S.ref),ctx.currentTime);tuneCtl()};
 $('refUp').onclick=()=>ref(1);$('refDown').onclick=()=>ref(-1);
-$$('[data-clef]').forEach(b=>b.onclick=()=>{S.treble=!!+b.dataset.clef;save();tuneCtl()});
+$('inst').append(...Object.entries(GROUPS).map(([g,ks])=>{const o=el('optgroup',{label:g});o.append(...ks.map(k=>el('option',{value:k,textContent:INST[k][0]})));return o}));
+function instView(){
+  $('inst').value=S.inst;const m=f=>69+12*Math.log2(f/440);
+  $('instNote').textContent=I.up?`Notes are named the way ${I.name} music is written. When you see ${noteName(I.start)}, a piano would call it ${NAMES[I.start%12]}${Math.floor(I.start/12)-1}.`:'Notes are named the same as on a piano.';
+  $('range').textContent=`With ${I.name} picked, it hears from about ${noteName(Math.ceil(m(I.fmin)))} up to ${noteName(Math.floor(m(I.fmax)))}.`}
+$('inst').onchange=e=>{const on=!!drone;if(on)droneOff();if(mode==='game')gameStop();setInst(e.target.value);P.reading=null;P.hist=[];P.hold=null;save();instView();tuneCtl();if(on)droneOn();if(mode==='game')gameView()};
 function tuneView(){
   const r=P.reading,ok=r&&performance.now()-r.t<1200;$('needle').hidden=!ok;
   if(!ok){$('note').textContent='–';$('tuneMsg').textContent=mic?'Play a note':'Microphone is off';$('held').textContent='';$('note').style.color='';return}
@@ -270,7 +294,7 @@ const player=new Audio();let playing=null;
 player.onended=()=>{playing=null;takesView()};
 function stopPlay(){if(playing!==null){player.pause();playing=null;takesView()}}
 async function recStart(){
-  const id=++R.id;stopPlay();audio();
+  const id=++R.id;stopPlay();audio();offerShare(null);
   if(!window.MediaRecorder){R.msg="This browser can't record. Try updating it.";return}
   R.state='wait';R.msg='Starting the microphone';recCtl();
   if(!await micOn()||id!==R.id){if(id===R.id){R.state='idle';R.msg='Four clicks, then play';recCtl()}return}
@@ -293,7 +317,7 @@ async function recSave(blob,secs){
   micOff();
   if(secs<1)R.msg='Too short to save';
   else try{const buf=await blob.arrayBuffer();
-    await dbDo('readwrite',s=>s.add({name:new Date().toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),secs,type:blob.type,buf}));R.msg='Saved '+mmss(secs);
+    const t={name:new Date().toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),secs,type:blob.type,buf};t.id=await dbDo('readwrite',s=>s.add(t));offerShare(t);R.msg='Saved '+mmss(secs);
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}
   catch(e){R.msg="Couldn't save it. This device may be out of space."}
   R.state='idle';recCtl();takesView()}
@@ -302,21 +326,26 @@ function recView(){
   if(R.state==='recording'){const s=(performance.now()-R.start)/1000;$('recBig').textContent=mmss(s);if(s>600)recStop()}
   if(R.state==='countin')$('recBig').textContent=clamp(Math.floor((ctx.currentTime-R.countAt)/R.spb)+1,1,4);
   $('level').style.width=(R.state==='recording'||R.state==='countin'?Math.min(100,micLevel()*140):0)+'%'}
+// phones open their own share menu (Messages, Mail, AirDrop, Drive…); computers without one save the file
+const takeFile=t=>new File([t.buf],'Bandmate '+t.name.replace(/,/g,'').replace(/\s+/g,' ').replace(/[^\w ]+/g,'-')+(/mp4/.test(t.type)?'.m4a':/ogg/.test(t.type)?'.ogg':'.webm'),{type:t.type.split(';')[0]});
+const canShare=(()=>{try{return !!navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.m4a',{type:'audio/mp4'})]})}catch(e){return false}})();
+async function shareTake(t){
+  const f=takeFile(t);
+  if(navigator.canShare&&navigator.canShare({files:[f]}))try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}
+  const a=el('a',{href:URL.createObjectURL(f),download:f.name});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function offerShare(t){$('shareRow').hidden=!t;if(t){$('shareLast').textContent=canShare?'Share this recording':'Save this recording as a file';$('shareLast').onclick=()=>shareTake(t)}}
 async function takesView(){
   let all;try{all=await dbDo('readonly',s=>s.getAll())}catch(e){return}
   $('takes').replaceChildren(...all.reverse().map(t=>{
-    const ext=/mp4/.test(t.type)?'m4a':/ogg/.test(t.type)?'ogg':'webm',file=()=>new File([t.buf],t.name.replace(/[^\w ]+/g,'-')+'.'+ext,{type:t.type.split(';')[0]});
     return el('li',{},el('div',{},el('b',{textContent:t.name}),' '+mmss(t.secs)),el('div',{className:'row'},
-      el('button',{textContent:playing===t.id?'Stop':'Play',onclick(){if(playing===t.id)return stopPlay();if(R.state!=='idle')return;URL.revokeObjectURL(player.src);player.src=URL.createObjectURL(file());playing=t.id;player.play().catch(()=>{playing=null;takesView()});takesView()}}),
-      el('button',{textContent:'Send',async onclick(){const f=file();
-        if(navigator.canShare&&navigator.canShare({files:[f]}))try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}
-        const a=el('a',{href:URL.createObjectURL(f),download:f.name});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}}),
-      el('button',{textContent:'Delete',async onclick(){if(confirm(`Delete the recording from ${t.name}?`)){if(playing===t.id)stopPlay();await dbDo('readwrite',s=>s.delete(t.id));takesView()}}})))}))}
+      el('button',{textContent:playing===t.id?'Stop':'Play',onclick(){if(playing===t.id)return stopPlay();if(R.state!=='idle')return;URL.revokeObjectURL(player.src);player.src=URL.createObjectURL(takeFile(t));playing=t.id;player.play().catch(()=>{playing=null;takesView()});takesView()}}),
+      el('button',{textContent:canShare?'Share':'Save file',onclick(){shareTake(t)}}),
+      el('button',{textContent:'Delete',async onclick(){if(confirm(`Delete the recording from ${t.name}?`)){if(playing===t.id)stopPlay();offerShare(null);await dbDo('readwrite',s=>s.delete(t.id));takesView()}}})))}))}
 
 // ---------- games (patterns, tempos and scoring copied from the Bandmate)
 const LEVELS=[[[0,1,2,3],[0,2],[0,1,2],[0,2,3],[0,1,3]],[[0,1,2],[0,1,3],[1,2,3],[0,3],[0,2,3],[0,1]],[[0,1,1.5,2,3],[0,.5,1,2],[0,1,2,2.5,3],[0,2,2.5,3],[0,.5,1,1.5,2]],[[0,.5,1,2,3,3.5],[0,1,1.5,2.5,3],[0,1.5,2,3],[0,.5,2,2.5,3],[0,1,2.5,3]],[[0,1.5,3],[0,.5,1.5,2,3],[.5,1,2,3.5],[0,1.5,2.5,3.5],[0,1,1.5,2.5,3.5]]];
-const TEMPOS=[80,84,88,92,96,100,104],SCALE=[41,43,45,46,48,50,51,53,55,57,58,60,62];
-const GAMES={copycat:['Copy Cat','Listen to a rhythm, count four, then tap it back.'],steady:['Steady Beat','Tap with four clicks, then keep tapping when they stop.'],echo:['Echo Note','It plays a note. You play it back on your horn.'],hilo:['Higher or Lower','Is the second note higher, lower or the same?'],timing:['Set tap timing','Do this once so the rhythm games score you fairly.']};
+const TEMPOS=[80,84,88,92,96,100,104];
+const GAMES={copycat:['Copy Cat','Listen to a rhythm, count four, then tap it back.'],steady:['Steady Beat','Tap with four clicks, then keep tapping when they stop.'],echo:['Echo Note','It plays a note. You play it back on your instrument.'],hilo:['Higher or Lower','Is the second note higher, lower or the same?'],timing:['Set tap timing','Do this once so the rhythm games score you fairly.']};
 const G={id:0,state:'menu',game:'copycat',level:1,lives:3,score:0,streak:0,taps:[],pattern:[],t0:0,bar:0,bpm:90,res:null,notes:[],got:[]};
 const tapping=()=>['listen','yourturn','steady_count','steady_tap','timing'].includes(G.state);
 function scoreTaps(want,taps,bar,bpm){
@@ -365,7 +394,7 @@ function timing(){
 function playNotes(len,gap,then){hush();const t=ctx.currentTime+.12;G.notes.forEach((n,k)=>tone(n,t+k*(len+gap),len));const end=t+G.notes.length*(len+gap)-gap;at(heardMs(end)+350,then)}
 function echo(){
   G.id++;const lv=G.level;G.got=[];G.res=null;
-  if(lv===1)G.notes=[pick([46,48,50,51,53])];else if(lv===2)G.notes=[pick(SCALE.slice(1,11))];
+  if(lv===1)G.notes=[pick(EASY)];else if(lv===2)G.notes=[pick(SCALE.slice(1,-2))];
   else{let i=rint(2,SCALE.length-3);G.notes=[SCALE[i]];for(let k=1;k<(lv<=4?2:3);k++){i=clamp(i+pick(lv===3||lv===5?[-2,-1,1,2]:[-4,-3,-2,-1,1,2,3,4]),0,SCALE.length-1);G.notes.push(SCALE[i])}}
   gset('echo_listen');
   playNotes(1.1,.35,()=>{
@@ -378,7 +407,7 @@ function echo(){
       if(G.got.length===G.notes.length||now>dead){clearInterval(iv);const ok=G.got.length===G.notes.length;G.res={passed:ok};endRound(ok,G.got.reduce((a,c)=>a+(Math.abs(c)<=15?15:10),0),echo)}
       else gameView()},50)})}
 function hilo(){
-  G.id++;const hi=Math.max(1,8-G.level),lo=Math.max(1,hi-2),a=pick(SCALE.slice(2,11)),b=G.level>=2&&Math.random()<.15?a:a+pick([-1,1])*rint(lo,hi);
+  G.id++;const hi=Math.max(1,8-G.level),lo=Math.max(1,hi-2),a=pick(SCALE.slice(2,-2)),b=G.level>=2&&Math.random()<.15?a:a+pick([-1,1])*rint(lo,hi);
   G.notes=[a,b];G.answer=a===b?'same':b>a?'higher':'lower';G.res=null;gset('hilo_listen');playNotes(.9,.4,()=>gset('hilo_answer'))}
 function answer(a){if(G.state!=='hilo_answer')return;G.id++;hush();const ok=a===G.answer;G.res={passed:ok};endRound(ok,ok?10:0,hilo)}
 $$('[data-a]').forEach(b=>b.onclick=()=>answer(b.dataset.a));$('quit').onclick=gameStop;
@@ -397,7 +426,7 @@ function gameView(){
   else if(s==='steady_tap'){big='Keep tapping!';msg='8 beats with no clicks';btn='TAP';const n=G.taps.filter(x=>x>G.bar-30000/G.bpm).length;dots=Array.from({length:8},(_,i)=>i<n?'hit':'')}
   else if(s==='timing'){big='Tap with every click';msg='Tap right on them, all 12';btn='TAP';count=G.taps.length||''}
   else if(s==='echo_listen'||s==='hilo_listen'){big='Listen';msg='Two notes';if(s==='echo_listen')msg='Your turn comes next';btn='Listen';wait=true}
-  else if(s==='echo_play'){big='Play it back';msg=P.reading&&performance.now()-P.reading.t<400?`I hear ${noteName(P.reading.m)}`:'Listening for your horn';btn='Play your horn';wait=true;dots=G.notes.map((_,k)=>k<G.got.length?'hit':'')}
+  else if(s==='echo_play'){big='Play it back';msg=P.reading&&performance.now()-P.reading.t<400?`I hear ${noteName(P.reading.m)}`:'Listening for you';btn='Play your note';wait=true;dots=G.notes.map((_,k)=>k<G.got.length?'hit':'')}
   else if(s==='hilo_answer'){big='Was the second note higher or lower?';msg='Choose below';btn='Hear it again';wait=true}
   else if(s==='result'){big=r.passed?pick2('Nice!','You got it!'):'Not quite';btn='Next one coming';wait=true;
     if(G.game==='echo'){msg='It was '+G.notes.map(noteName).join(', ');dots=G.notes.map((_,k)=>k<G.got.length?'hit':'miss')}
@@ -420,12 +449,38 @@ const pick2=(a,b)=>G.id%2?a:b;
 // ---------- practice log
 const dayKey=(back=0)=>{const d=new Date();d.setDate(d.getDate()-back);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const today=()=>S.days[dayKey()]||(S.days[dayKey()]={secs:0,long:0});
-const secs=b=>(S.days[dayKey(b)]||{}).secs||0;
-setInterval(()=>{if(M.on||drone||playing!==null||R.state==='recording'||!['menu','over','wait'].includes(G.state)||(mic&&performance.now()-P.heard<10000)){today().secs+=10;save();if(mode==='log')logView()}},10000);
+const secs=b=>((S.days[dayKey(b)]||{}).secs||0)+((S.others[dayKey(b)]||{}).secs||0);   // this device + the player's other devices
+setInterval(()=>{if(M.on||drone||playing!==null||R.state==='recording'||!['menu','over','wait'].includes(G.state)||(mic&&performance.now()-P.heard<10000)){today().secs+=10;S.dirty=true;save();if(mode==='log')logView()}},10000);
+// ---------- practice log sync: saved here first, sent whenever the log can be reached
+let syncing=false;
+async function syncNow(leaving){
+  if(!S.sync||syncing)return;syncing=true;S.dirty=false;
+  const stop=new AbortController(),t=setTimeout(()=>stop.abort(),8000);
+  try{const q=await fetch(S.sync.u,{method:'POST',keepalive:!!leaving,signal:stop.signal,headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:S.sync.t,device:S.device,days:S.days})});
+    if(q.status===403){S.sync.bad=true;throw 0}if(!q.ok)throw 0;
+    const d=await q.json();S.others=d.others||{};S.sync.n=d.name||S.sync.n;S.sync.at=Date.now();S.sync.bad=false}
+  catch(e){S.dirty=true}
+  clearTimeout(t);syncing=false;save();if(mode==='log')logView()}
+function connect(text){
+  let c;try{c=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(text.split('#sync=').pop().trim().replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0))));if(typeof c.t!=='string'||new URL(c.u).protocol!=='https:')throw 0}catch(e){alert("That isn't a practice log link. Copy the whole link and try again.");return}
+  if(S.sync&&S.sync.u===c.u&&S.sync.t===c.t)return syncNow();
+  if(!confirm(`Connect this device to ${c.n||'this'}${c.n?"'s":''} practice log? Daily minutes and longest notes will be sent to ${new URL(c.u).hostname}.`))return;
+  if(!S.device)S.device=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  S.sync={u:c.u,t:c.t,n:c.n||''};S.others={};save();logView();syncNow()}
+$('syncBtn').onclick=()=>{if(S.sync)syncNow();else{const t=prompt('Paste your practice log link');if(t)connect(t)}};
+$('syncOff').onclick=()=>{if(confirm('Disconnect this device? What it already sent stays in the log.')){S.sync=null;S.others={};save();logView()}};
+function syncView(){
+  const c=S.sync;$('syncOff').hidden=!c;$('syncBtn').textContent=c?'Sync now':'Connect';
+  $('syncMsg').textContent=!c?'This practice is saved on this device only. Connect it to a practice log to keep a lasting copy and add up all your devices.':
+    c.bad?"The practice log didn't accept this device. Disconnect, then connect again with a new link.":
+    `Connected to ${c.n?c.n+"'s":'your'} practice log. `+(c.at?`Last synced ${new Date(c.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}.`:'Not synced yet.')+(S.dirty?" New practice is saved here and will sync when the log can be reached.":'')}
+setInterval(()=>{if(S.dirty)syncNow()},60000);addEventListener('online',()=>syncNow());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden||S.dirty)syncNow(document.hidden)});
 function logView(){
+  syncView();
   let n=0,b=secs(0)>=300?0:1;while(secs(b)>=300){n++;b++}
   $('sToday').textContent=Math.floor(secs(0)/60);$('sWeek').textContent=Math.floor([0,1,2,3,4,5,6].reduce((a,k)=>a+secs(k),0)/60);$('sStreak').textContent=n;
-  $('sLong').textContent=Math.max(0,...Object.values(S.days).map(d=>d.long||0)).toFixed(1);
+  $('sLong').textContent=Math.max(0,...[...Object.values(S.days),...Object.values(S.others)].map(d=>d.long||0)).toFixed(1);
   $('week').replaceChildren(...[6,5,4,3,2,1,0].map(k=>{const d=new Date();d.setDate(d.getDate()-k);const ok=secs(k)>=300,name=d.toLocaleDateString([],{weekday:'long'});return el('span',{title:name},(()=>{const i=el('i',{className:ok?'on':''});i.setAttribute('role','img');i.setAttribute('aria-label',`${name}: ${ok?'practiced':'not yet'}`);return i})(),k?d.toLocaleDateString([],{weekday:'short'}):'Today')}))}
 
 // ---------- switching modes, the red button, keeping the screen on
@@ -437,7 +492,7 @@ function go(m,touched){
   if(mode==='metro')metroStop();if(mode==='tune'){droneOff();micOff()}if(mode==='rec'){recStop();stopPlay()}if(mode==='game')gameStop();
   micNotes(false);mode=m;S.mode=m;save();
   $$('section').forEach(s=>s.classList.toggle('on',s.id===m));$$('[data-mode]').forEach(b=>b.dataset.mode===m?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0);
-  if(m==='metro'){metroView();songsView()}if(m==='tune'){tuneCtl();if(touched){audio();micOn();awake()}}if(m==='rec'){recCtl();takesView()}if(m==='game')gameView();if(m==='log')logView()}
+  if(m==='metro'){metroView();songsView()}if(m==='tune'){tuneCtl();if(touched){audio();micOn();awake()}}if(m==='rec'){offerShare(null);recCtl();takesView()}if(m==='game')gameView();if(m==='log')logView()}
 $$('[data-mode]').forEach(b=>b.onclick=()=>go(b.dataset.mode,true));
 $$('[data-big]').forEach(b=>{let used=false;
   b.onpointerdown=e=>{used=false;if(mode==='game'&&tapping()){G.taps.push(e.timeStamp);used=true}};
@@ -448,10 +503,13 @@ $$('[data-big]').forEach(b=>{let used=false;
     if(mode==='game'){if(tapping()){if(e.detail===0)G.taps.push(e.timeStamp)}else gameBig()}}});
 document.addEventListener('touchstart',()=>{},{passive:true});   // lets buttons show a press on iPhone
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='rec')recStop();if(mode==='game')gameStop();if(mode==='tune'){droneOff();micOff()}}else if(mode==='tune'&&ctx){audio();micOn()}});
+instView();
 (function frame(){requestAnimationFrame(frame);
   if(M.on){const n=ctx.currentTime-(ctx.outputLatency||0);let c=null;while(M.q.length&&M.q[0][1]<=n)c=M.q.shift();if(c){M.show=c[0];metroView()}}
   if(mode==='game'&&tapping())gameView();if(mode==='tune')tuneView();if(mode==='rec')recView()})();
 go(['metro','rec','game','log'].includes(S.mode)?S.mode:'metro');
+if(location.hash.startsWith('#sync=')){const h=location.hash;history.replaceState(null,'',location.pathname);go('log');connect(h)}else syncNow();
+addEventListener('hashchange',()=>{if(location.hash.startsWith('#sync=')){const h=location.hash;history.replaceState(null,'',location.pathname);go('log');connect(h)}});
 </script>
 </body>
 </html>
